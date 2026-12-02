@@ -20,7 +20,7 @@ const fixturePath = "../../web/src/test/fixtures/snapshot.json"
 // so a Go-side change to the snapshot shape fails here first and is then caught by the web tests.
 func TestSnapshotContractFixture(t *testing.T) {
 	m := newManager(t, t.TempDir())
-	s, err := m.Create(store.Project{ID: "p_fixture", RootPath: "/work/demo", Name: "demo"}, "Implement idea ABC")
+	s, err := m.Create(store.Project{ID: "p_fixture", RootPath: "/work/demo", Name: "demo"}, "Implement idea ABC", "")
 	if err != nil {
 		t.Fatal(err)
 	}

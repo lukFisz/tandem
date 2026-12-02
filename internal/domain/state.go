@@ -39,6 +39,8 @@ type Session struct {
 	Title     string        `json:"title"`
 	ProjectID string        `json:"projectId"`
 	Status    SessionStatus `json:"status"`
+	// DiffBase is the git ref file blocks are diffed against unless a block names its own; empty means HEAD.
+	DiffBase string `json:"diffBase,omitempty"`
 }
 
 type Stage struct {

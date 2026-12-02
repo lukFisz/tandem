@@ -20,6 +20,7 @@ func (a *app) sessionCmd() *cobra.Command {
 	cmd := &cobra.Command{Use: "session", Short: "Create, list, switch and close sessions"}
 
 	var noOpen bool
+	var base string
 	newCmd := &cobra.Command{
 		Use: "new <title>", Short: "Create a session, make it active and open the browser", Args: exactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -36,7 +37,14 @@ func (a *app) sessionCmd() *cobra.Command {
 				ID  string `json:"id"`
 				URL string `json:"url"`
 			}
-			if err := c.Do(ctx, http.MethodPost, "/api/sessions", map[string]any{"project": p, "title": args[0]}, &res); err != nil {
+			base = normalizeBase(base)
+			if base != "" {
+				if _, err := resolveDiffBase(p.RootPath, base); err != nil {
+					return err
+				}
+			}
+			body := map[string]any{"project": p, "title": args[0], "diffBase": base}
+			if err := c.Do(ctx, http.MethodPost, "/api/sessions", body, &res); err != nil {
 				return err
 			}
 			if !noOpen {
@@ -48,6 +56,7 @@ func (a *app) sessionCmd() *cobra.Command {
 		},
 	}
 	newCmd.Flags().BoolVar(&noOpen, "no-open", false, "do not open the browser")
+	newCmd.Flags().StringVar(&base, "base", "", "git ref file blocks are diffed against, e.g. develop to review a branch (default: HEAD)")
 
 	list := &cobra.Command{
 		Use: "list", Short: "List this project's sessions (* = active)", Args: exactArgs(0),

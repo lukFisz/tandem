@@ -19,9 +19,12 @@ type BlockContent struct {
 	BlobSHA   string    `json:"blobSha,omitempty"`
 	FirstLine int       `json:"firstLine,omitempty"`
 	LineCount int       `json:"lineCount,omitempty"`
-	// DiffSHA is a blob holding the file's unified diff against git HEAD (full context, new-file line
+	// DiffSHA is a blob holding the file's unified diff against DiffBase (full context, new-file line
 	// numbers) as of the snapshot; empty when the file was clean or no diff could be captured.
 	DiffSHA string `json:"diffSha,omitempty"`
+	// DiffBase is the git ref the diff was taken against, as the user named it (e.g. "develop");
+	// empty means HEAD. A named base is diffed from its merge-base with HEAD, like a pull request.
+	DiffBase string `json:"diffBase,omitempty"`
 	// Content and Diff are transport-only: the CLI sends file excerpts and their diff here and the
 	// daemon moves them into blobs before Decide, which rejects commands that still carry them.
 	Content string `json:"content,omitempty"`

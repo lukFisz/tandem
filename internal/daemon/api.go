@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/lukFisz/tandem/internal/domain"
 	"github.com/lukFisz/tandem/internal/editor"
@@ -45,8 +46,9 @@ func (s *Server) health(w http.ResponseWriter, _ *http.Request) {
 
 func (s *Server) createSession(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Project store.Project `json:"project"`
-		Title   string        `json:"title"`
+		Project  store.Project `json:"project"`
+		Title    string        `json:"title"`
+		DiffBase string        `json:"diffBase"`
 	}
 	if !decodeBody(w, r, &req) {
 		return
@@ -55,7 +57,7 @@ func (s *Server) createSession(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, domain.CodeInvalidInput, "project is required", "")
 		return
 	}
-	sess, err := s.mgr.Create(req.Project, req.Title)
+	sess, err := s.mgr.Create(req.Project, req.Title, strings.TrimSpace(req.DiffBase))
 	if err != nil {
 		writeError(w, err)
 		return

@@ -35,6 +35,7 @@ export function CodeBlock({ block, expanded = false }: { block: Block; expanded?
     blockDrafts(ctx.draft, block.id).some((c) => c.lines.end === line)
   const textNotes = blockNotes(useQuotedNotes(), block.id)
   const diff = useBlockDiff(block.diffSha)
+  const base = block.diffBase || 'HEAD'
   const changes = useMemo(() => (diff ? excerptChanges(diff, first, last) : undefined), [diff, first, last])
   const changed = !!changes && hasChanges(changes)
   // Per panel (the thread copy and the expanded copy each have their own), not persisted.
@@ -45,10 +46,10 @@ export function CodeBlock({ block, expanded = false }: { block: Block; expanded?
       <figcaption className="code-head">
         {block.path ? <FilePath path={block.path} line={first} /> : <span>{block.lang}</span>}
         <span className="code-head-end">
-          {changes && changed && <ChangeStat added={changes.added} modified={changes.modified} deleted={changes.deleted} />}
+          {changes && changed && <ChangeStat base={base} added={changes.added} modified={changes.modified} deleted={changes.deleted} />}
           {changed && <ChangesSwitch on={showDeleted} onToggle={() => setShowDeleted((v) => !v)} />}
           {diff && diff.groups.length > 0 && (
-            <button type="button" className="diff-pill" aria-label="Show the diff vs HEAD" title="Show the diff vs HEAD" onClick={() => setDiffOpen({})}>
+            <button type="button" className="diff-pill" aria-label={`Show the diff vs ${base}`} title={`Show the diff vs ${base}`} onClick={() => setDiffOpen({})}>
               Diff
             </button>
           )}
@@ -85,20 +86,20 @@ export function CodeBlock({ block, expanded = false }: { block: Block; expanded?
         />
       )}
       {diff && diffOpen && (
-        <DiffModal path={block.path} lang={block.lang ?? 'text'} diff={diff} first={first} last={last} focusGroup={diffOpen.group} onClose={() => setDiffOpen(null)} />
+        <DiffModal path={block.path} base={base} lang={block.lang ?? 'text'} diff={diff} first={first} last={last} focusGroup={diffOpen.group} onClose={() => setDiffOpen(null)} />
       )}
     </figure>
   )
 }
 
-function ChangeStat({ added, modified, deleted }: { added: number; modified: number; deleted: number }) {
+function ChangeStat({ base, added, modified, deleted }: { base: string; added: number; modified: number; deleted: number }) {
   const parts = [
     added > 0 && `${added} added`,
     modified > 0 && `${modified} modified`,
     deleted > 0 && `${deleted} deleted`,
   ].filter(Boolean)
   return (
-    <span className="diff-stat" title={`Since HEAD: ${parts.join(', ')}`} aria-label={`Changed since HEAD: ${parts.join(', ')}`}>
+    <span className="diff-stat" title={`Since ${base}: ${parts.join(', ')}`} aria-label={`Changed since ${base}: ${parts.join(', ')}`}>
       {added > 0 && <span className="a">+{added}</span>}
       {modified > 0 && <span className="m">~{modified}</span>}
       {deleted > 0 && <span className="d">−{deleted}</span>}

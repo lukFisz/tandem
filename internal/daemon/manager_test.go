@@ -24,7 +24,7 @@ func newManager(t *testing.T, home string) *Manager {
 func TestCreateExecuteReload(t *testing.T) {
 	home := t.TempDir()
 	m := newManager(t, home)
-	s, err := m.Create(testProject, "Idea")
+	s, err := m.Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestCreateExecuteReload(t *testing.T) {
 func TestExecuteBatchIsAtomic(t *testing.T) {
 	home := t.TempDir()
 	m := newManager(t, home)
-	s, err := m.Create(testProject, "Idea")
+	s, err := m.Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestExecuteBatchIsAtomic(t *testing.T) {
 func TestConcurrentExecute(t *testing.T) {
 	home := t.TempDir()
 	m := newManager(t, home)
-	s, err := m.Create(testProject, "Idea")
+	s, err := m.Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestConcurrentExecute(t *testing.T) {
 }
 
 func TestChangedClosesOnExecute(t *testing.T) {
-	s, err := newManager(t, t.TempDir()).Create(testProject, "Idea")
+	s, err := newManager(t, t.TempDir()).Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -155,7 +155,7 @@ func TestGetUnknownSession(t *testing.T) {
 }
 
 func TestStoreContentMovesToBlob(t *testing.T) {
-	s, err := newManager(t, t.TempDir()).Create(testProject, "Idea")
+	s, err := newManager(t, t.TempDir()).Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestStoreContentMovesToBlob(t *testing.T) {
 }
 
 func TestStoreContentMovesDiffToBlob(t *testing.T) {
-	s, err := newManager(t, t.TempDir()).Create(testProject, "Idea")
+	s, err := newManager(t, t.TempDir()).Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +196,7 @@ func TestStoreContentMovesDiffToBlob(t *testing.T) {
 
 // A quote on a file block must be in the commented lines of its blob, which only the daemon reads.
 func TestExecuteChecksFileQuotes(t *testing.T) {
-	s, err := newManager(t, t.TempDir()).Create(testProject, "Idea")
+	s, err := newManager(t, t.TempDir()).Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestExecuteChecksFileQuotes(t *testing.T) {
 }
 
 func TestMarkDelivered(t *testing.T) {
-	s, err := newManager(t, t.TempDir()).Create(testProject, "Idea")
+	s, err := newManager(t, t.TempDir()).Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -240,7 +240,7 @@ func TestMarkDelivered(t *testing.T) {
 
 // Review Focus 5: MarkDelivered must never mark an event that has not been written yet.
 func TestMarkDeliveredClampsToLastSeq(t *testing.T) {
-	s, err := newManager(t, t.TempDir()).Create(testProject, "Idea")
+	s, err := newManager(t, t.TempDir()).Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}

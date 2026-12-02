@@ -104,7 +104,7 @@ func closed(ch <-chan struct{}) bool {
 
 func TestPollProcessesTailsOutput(t *testing.T) {
 	m := newManager(t, t.TempDir())
-	s, err := m.Create(testProject, "Idea")
+	s, err := m.Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}

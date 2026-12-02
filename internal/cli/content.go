@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"path/filepath"
 	"strings"
@@ -136,11 +137,15 @@ func (a *app) blockCmd() *cobra.Command {
 	code.Flags().StringVar(&lang, "lang", "", "language, e.g. kotlin, java, go, python")
 	code.MarkFlagRequired("lang")
 
-	var filePath, fileLines string
+	var filePath, fileLines, fileBase string
 	file := &cobra.Command{
 		Use: "file", Short: "Snapshot a file (or --lines of it)", Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			c, err := a.pathContent(domain.KindFile, filePath, fileLines)
+			base, err := a.diffBase(cmd.Context(), fileBase)
+			if err != nil {
+				return err
+			}
+			c, err := a.pathContent(domain.KindFile, filePath, fileLines, base)
 			if err != nil {
 				return err
 			}
@@ -149,6 +154,7 @@ func (a *app) blockCmd() *cobra.Command {
 	}
 	file.Flags().StringVar(&filePath, "path", "", "file path")
 	file.Flags().StringVar(&fileLines, "lines", "", "line range N or N-M")
+	file.Flags().StringVar(&fileBase, "base", "", "git ref to diff against, e.g. develop (default: the session's --base, else HEAD)")
 	file.MarkFlagRequired("path")
 
 	var mdPath, mdLines string
@@ -156,7 +162,7 @@ func (a *app) blockCmd() *cobra.Command {
 		Use: "markdown", Short: "Add a markdown document (--path or stdin)", Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if mdPath != "" {
-				c, err := a.pathContent(domain.KindMarkdown, mdPath, mdLines)
+				c, err := a.pathContent(domain.KindMarkdown, mdPath, mdLines, "")
 				if err != nil {
 					return err
 				}
@@ -172,7 +178,7 @@ func (a *app) blockCmd() *cobra.Command {
 	markdown.Flags().StringVar(&mdPath, "path", "", "markdown file (default: stdin)")
 	markdown.Flags().StringVar(&mdLines, "lines", "", "line range N or N-M")
 
-	var input string
+	var input, variantsBase string
 	variants := &cobra.Command{
 		Use: "variants", Short: "Add 2+ options for the user to choose from (JSON on stdin)", Args: exactArgs(0),
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -189,12 +195,23 @@ func (a *app) blockCmd() *cobra.Command {
 					Hint: "see `tdm guide` for the variants format"}
 			}
 			v := &domain.Variants{Title: in.Title}
+			base, baseKnown := variantsBase, variantsBase != ""
 			for _, o := range in.Options {
 				opt := domain.VariantOption{Title: o.Title, Description: o.Description, Pros: o.Pros, Cons: o.Cons}
 				for _, b := range o.Blocks {
 					c := b.BlockContent
 					if c.Path != "" && (c.Kind == domain.KindFile || c.Kind == domain.KindMarkdown) {
-						if c, err = a.pathContent(c.Kind, c.Path, b.Lines); err != nil {
+						blockBase := c.DiffBase
+						if c.Kind == domain.KindFile && blockBase == "" {
+							if !baseKnown {
+								if base, err = a.diffBase(cmd.Context(), ""); err != nil {
+									return err
+								}
+								baseKnown = true
+							}
+							blockBase = base
+						}
+						if c, err = a.pathContent(c.Kind, c.Path, b.Lines, blockBase); err != nil {
 							return err
 						}
 					}
@@ -206,6 +223,7 @@ func (a *app) blockCmd() *cobra.Command {
 		},
 	}
 	variants.Flags().StringVar(&input, "input", "", "must be - (read JSON from stdin)")
+	variants.Flags().StringVar(&variantsBase, "base", "", "git ref nested file blocks are diffed against (default: the session's --base, else HEAD)")
 	variants.MarkFlagRequired("input")
 
 	add.PersistentFlags().StringVar(&thread, "thread", "", "thread id (default: latest open thread)")
@@ -215,8 +233,30 @@ func (a *app) blockCmd() *cobra.Command {
 	return cmd
 }
 
+// diffBase returns the git ref file blocks are diffed against: the --base flag when given, else the
+// session's base (set with `session new --base`), else "" for HEAD.
+func (a *app) diffBase(ctx context.Context, flag string) (string, error) {
+	if flag = strings.TrimSpace(flag); flag != "" {
+		return flag, nil
+	}
+	body, err := a.rawGet(ctx, "/state")
+	if err != nil {
+		return "", err
+	}
+	var st struct {
+		Session struct {
+			DiffBase string `json:"diffBase"`
+		} `json:"session"`
+	}
+	if err := json.Unmarshal(body, &st); err != nil {
+		return "", err
+	}
+	return st.Session.DiffBase, nil
+}
+
 // pathContent snapshots a file as file/markdown block content; the daemon stores Content as a blob.
-func (a *app) pathContent(kind domain.BlockKind, path, lines string) (domain.BlockContent, error) {
+// File blocks carry their diff against base ("" or "HEAD" for HEAD; see captureDiff).
+func (a *app) pathContent(kind domain.BlockKind, path, lines, base string) (domain.BlockContent, error) {
 	p, err := a.project()
 	if err != nil {
 		return domain.BlockContent{}, err
@@ -231,7 +271,9 @@ func (a *app) pathContent(kind domain.BlockKind, path, lines string) (domain.Blo
 	}
 	c := domain.BlockContent{Kind: kind, Path: rel, Lang: lang, Content: content, FirstLine: first}
 	if kind == domain.KindFile {
-		c.Diff = captureDiff(p.RootPath, rel)
+		if c.Diff, c.DiffBase, err = captureDiff(p.RootPath, rel, base); err != nil {
+			return domain.BlockContent{}, err
+		}
 	}
 	return c, nil
 }

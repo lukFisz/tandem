@@ -72,33 +72,81 @@ func readExcerpt(root, path, lines string) (string, string, int, error) {
 	return filepath.ToSlash(rel), strings.Join(all[r.Start-1:r.End], "\n") + "\n", r.Start, nil
 }
 
-// captureDiff returns the unified diff (full context, new-file line numbers) of a root-relative file
-// against git HEAD, or "" when the file is clean or anything goes wrong: it never fails the add.
-// Untracked, non-ignored files are diffed against /dev/null, so every line counts as added.
-func captureDiff(root, rel string) string {
-	git := func(allowDiffExit bool, args ...string) (string, bool) {
-		cmd := exec.Command("git", append([]string{"-C", root, "-c", "core.quotepath=off"}, args...)...)
-		var out bytes.Buffer
-		cmd.Stdout = &out
-		err := cmd.Run()
-		if ee, ok := err.(*exec.ExitError); ok && allowDiffExit && ee.ExitCode() == 1 {
-			err = nil
-		}
-		return out.String(), err == nil
+// gitOut runs git in root and returns its stdout. allowDiffExit treats exit code 1 (differences found
+// by `git diff --no-index`) as success.
+func gitOut(root string, allowDiffExit bool, args ...string) (string, bool) {
+	cmd := exec.Command("git", append([]string{"-C", root, "-c", "core.quotepath=off"}, args...)...)
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	err := cmd.Run()
+	if ee, ok := err.(*exec.ExitError); ok && allowDiffExit && ee.ExitCode() == 1 {
+		err = nil
 	}
-	if _, ok := git(false, "rev-parse", "--verify", "-q", "HEAD"); !ok {
+	return out.String(), err == nil
+}
+
+// normalizeBase maps the spellings of "diff against HEAD" to "".
+func normalizeBase(base string) string {
+	base = strings.TrimSpace(base)
+	if base == "HEAD" || base == "@" {
 		return ""
 	}
-	const diffArgs = "--no-color --no-ext-diff --no-textconv --unified=999999"
-	flags := strings.Fields(diffArgs)
+	return base
+}
+
+// resolveDiffBase returns the commit a named base ref is diffed from: its merge-base with HEAD, so a
+// branch shows only its own changes, like a pull request (the ref's commit itself when the histories
+// share no ancestor). It fails with a hint when the ref does not name a commit in root's repository.
+func resolveDiffBase(root, base string) (string, error) {
+	if strings.HasPrefix(base, "-") {
+		return "", unknownRef(base)
+	}
+	commit, ok := gitOut(root, false, "rev-parse", "--verify", "-q", base+"^{commit}")
+	if !ok {
+		if _, isRepo := gitOut(root, false, "rev-parse", "--verify", "-q", "HEAD"); !isRepo {
+			return "", &cliError{Code: "not_a_git_repo", Message: "cannot diff against " + base + ": " + root + " is not a git repository with commits",
+				Hint: "drop --base; without git, file blocks carry no diff"}
+		}
+		return "", unknownRef(base)
+	}
+	commit = strings.TrimSpace(commit)
+	if mb, ok := gitOut(root, false, "merge-base", commit, "HEAD"); ok && strings.TrimSpace(mb) != "" {
+		return strings.TrimSpace(mb), nil
+	}
+	return commit, nil
+}
+
+func unknownRef(base string) error {
+	return &cliError{Code: "unknown_git_ref", Message: base + " is not a git branch, tag or commit",
+		Hint: "check `git branch -a`; for a remote branch use its full name, e.g. origin/develop"}
+}
+
+// captureDiff returns the unified diff (full context, new-file line numbers) of a root-relative file
+// against base and the base to record on the block ("" for HEAD). An empty base or "HEAD" diffs against
+// HEAD; any other ref is diffed from its merge-base with HEAD (see resolveDiffBase), so the diff covers
+// both the branch's commits and uncommitted changes. Only an unknown base is an error: anything else
+// that goes wrong yields "" and never fails the add. Untracked, non-ignored files are diffed against
+// /dev/null, so every line counts as added.
+func captureDiff(root, rel, base string) (string, string, error) {
+	base = normalizeBase(base)
+	from := "HEAD"
+	if base != "" {
+		var err error
+		if from, err = resolveDiffBase(root, base); err != nil {
+			return "", "", err
+		}
+	} else if _, ok := gitOut(root, false, "rev-parse", "--verify", "-q", "HEAD"); !ok {
+		return "", "", nil
+	}
+	flags := strings.Fields("--no-color --no-ext-diff --no-textconv --unified=999999")
 	var out string
-	if _, tracked := git(false, "ls-files", "--error-unmatch", "--", rel); tracked {
-		out, _ = git(false, append(append([]string{"diff", "HEAD"}, flags...), "--", rel)...)
-	} else if _, ignored := git(false, "check-ignore", "-q", "--", rel); !ignored {
-		out, _ = git(true, append(append([]string{"diff", "--no-index"}, flags...), "--", "/dev/null", rel)...)
+	if _, tracked := gitOut(root, false, "ls-files", "--error-unmatch", "--", rel); tracked {
+		out, _ = gitOut(root, false, append(append([]string{"diff", from}, flags...), "--", rel)...)
+	} else if _, ignored := gitOut(root, false, "check-ignore", "-q", "--", rel); !ignored {
+		out, _ = gitOut(root, true, append(append([]string{"diff", "--no-index"}, flags...), "--", "/dev/null", rel)...)
 	}
 	if len(out) > 4*maxFileSize {
-		return ""
+		return "", base, nil
 	}
-	return out
+	return out, base, nil
 }

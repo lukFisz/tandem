@@ -189,3 +189,17 @@ func TestGuideCoversQuotedComments(t *testing.T) {
 		}
 	}
 }
+
+// Diff base: the agent must know to pass --base when the user asks for help reviewing a branch.
+func TestGuideAndSkillCoverDiffBase(t *testing.T) {
+	for _, s := range []string{"--base <base-branch>", "review a branch", "merge-base", "--base HEAD"} {
+		if !strings.Contains(Guide, s) {
+			t.Errorf("guide.md does not mention %q", s)
+		}
+	}
+	for _, s := range []string{"reviewing a git branch", "--base <base-branch>"} {
+		if !strings.Contains(Skill, s) {
+			t.Errorf("skill.md does not mention %q", s)
+		}
+	}
+}

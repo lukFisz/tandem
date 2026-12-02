@@ -20,6 +20,12 @@ are all you need to write.
 1. `tdm session new "<title>"` creates the session and opens it in the user's browser. Do not pass `--no-open` unless
    the user asks for it: the user needs the page open in their browser. Then
    `tdm stage add "<title>" --goal "<what to decide>"`.
+   File blocks show a diff against git `HEAD` by default, i.e. only uncommitted changes. When the user asks you to
+   review a branch (or a pull request, or "my changes since develop/main"), create the session with
+   `tdm session new "<title>" --base <base-branch>`, e.g. `--base develop` or `--base origin/main`: every file block
+   is then diffed from the merge-base of that branch and `HEAD`, so it shows all of the branch's commits plus
+   uncommitted changes, like a pull request. Ask which base branch to use if the user does not say and it is not
+   obvious (`git branch -a`). Find the files to show with `git diff --name-only <base>...HEAD` plus `git status`.
 2. For each question, `tdm thread add "<title>"`, then add blocks:
    - always start with a `note` that explains the context and **why**;
    - show code with `file` (a snapshot with real line numbers) or `code`;
@@ -116,7 +122,7 @@ Never attach a process instead of answering the user. `exit -1` means Tandem los
 
 | Command | Purpose |
 |---|---|
-| `tdm session new "<title>" [--no-open]` | create a session, make it active, open the browser |
+| `tdm session new "<title>" [--base <ref>] [--no-open]` | create a session, make it active, open the browser; `--base` sets the git ref file blocks are diffed against (default `HEAD`) |
 | `tdm session list` | list sessions of this project (`*` = active) |
 | `tdm session use <id>` | switch the active session |
 | `tdm session show` | stages, threads, and user input awaiting you |
@@ -128,9 +134,9 @@ Never attach a process instead of answering the user. `exit -1` means Tandem los
 | `tdm thread add "<title>" [--stage st_N]` | add a thread → `t_N` |
 | `tdm block add note [--text "…"]` | markdown note (text or stdin) → `b_N` |
 | `tdm block add code --lang <lang> [--text "…"]` | code snippet (text or stdin) |
-| `tdm block add file --path <p> [--lines a-b]` | file snapshot with real line numbers |
+| `tdm block add file --path <p> [--lines a-b] [--base <ref>]` | file snapshot with real line numbers and its diff (`--base` overrides the session's base; `--base HEAD` for uncommitted changes only) |
 | `tdm block add markdown [--path <p> [--lines a-b]]` | markdown document (file or stdin) |
-| `tdm block add variants --input -` | 2+ options from JSON on stdin → `b_N o_1 o_2 …` |
+| `tdm block add variants --input - [--base <ref>]` | 2+ options from JSON on stdin → `b_N o_1 o_2 …` |
 | `tdm annotate <block-id> --lines a[-b] "<text>"` | note on lines of a code/file/markdown block |
 | `tdm say ["<text>"] [--thread t_N] [--stage st_N]` | chat message in a thread, or on the stage page with `--stage` (not both) |
 | `tdm ask "<question>" --option A --option B [--option C --option D] [--thread t_N] [--stage st_N]` | quick question with 2–4 answer buttons in a thread, or on the stage page with `--stage` (not both) → `q_N o_N o_N …` |
@@ -164,7 +170,8 @@ The environment variable `TANDEM_SESSION` also selects the session.
 }
 ```
 
-Nested blocks can be `note`, `code`, `file` or `markdown`.
+Nested blocks can be `note`, `code`, `file` or `markdown`. A nested `file` block may set `"diffBase": "<ref>"`; otherwise
+it uses `--base`, then the session's base.
 
 ## Errors
 

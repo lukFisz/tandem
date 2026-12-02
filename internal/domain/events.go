@@ -33,6 +33,8 @@ type SessionCreated struct {
 	ID        string `json:"id"`
 	Title     string `json:"title"`
 	ProjectID string `json:"projectId"`
+	// DiffBase is the git ref file blocks are diffed against by default; empty means HEAD.
+	DiffBase string `json:"diffBase,omitempty"`
 }
 
 // SessionClosedPayload is the payload for EvSessionClosed. It is named

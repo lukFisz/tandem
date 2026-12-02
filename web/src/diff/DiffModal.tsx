@@ -10,6 +10,8 @@ export type DiffScope = 'excerpt' | 'file'
 
 interface Props {
   path?: string
+  /** The git ref the diff is against, for labels. */
+  base?: string
   lang: string
   diff: ParsedDiff
   /** The excerpt's line range (new-side line numbers). */
@@ -37,11 +39,11 @@ function Code({ tokens }: { tokens?: Token[] }) {
 
 const SIGN = { ctx: '', add: '+', del: '−' } as const
 
-// DiffModal shows a file block's changes vs git HEAD in the block modal's native dialog: unified
+// DiffModal shows a file block's changes vs its git base (HEAD unless the block names one) in the block modal's native dialog: unified
 // or split, the excerpt's hunks (with a little context) or the whole file with the excerpt's lines
 // marked. It renders into document.body, so it can open over the expanded-block modal too; its
 // own Escape, ✕ and backdrop click close only it.
-export function DiffModal({ path, lang, diff, first, last, focusGroup, onClose }: Props) {
+export function DiffModal({ path, base = 'HEAD', lang, diff, first, last, focusGroup, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<DiffView>('unified')
@@ -145,7 +147,7 @@ export function DiffModal({ path, lang, diff, first, last, focusGroup, onClose }
       </header>
       <div className="block-modal-body" ref={bodyRef}>
         <p className="diff-meta">
-          <span>{diff.isNew ? 'new file, not in HEAD' : 'working tree vs HEAD'}</span>
+          <span>{diff.isNew ? `new file, not in ${base}` : `working tree vs ${base}`}</span>
           <span className="diff-stat">
             <span className="a">+{stats.added}</span>
             {!diff.isNew && <span className="d">−{stats.deleted}</span>}
@@ -162,7 +164,7 @@ export function DiffModal({ path, lang, diff, first, last, focusGroup, onClose }
                   <div className="diff-scroll">{s.rows.map((r, k) => line(r, k, 'both'))}</div>
                 ) : (
                   <div className="diff-split">
-                    <div className="diff-scroll" aria-label="HEAD">
+                    <div className="diff-scroll" aria-label={base}>
                       {splitRows(s.rows).map(([l], k) => (l ? line(l, k, 'old') : blank(k)))}
                     </div>
                     <div className="diff-scroll" aria-label="Working tree">

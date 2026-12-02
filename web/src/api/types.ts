@@ -17,8 +17,10 @@ export interface BlockContent {
   text?: string
   path?: string
   blobSha?: string
-  /** File blocks: blob of the whole file's unified diff against git HEAD, when it has changes. */
+  /** File blocks: blob of the whole file's unified diff against diffBase, when it has changes. */
   diffSha?: string
+  /** File blocks: the git ref the diff is against (e.g. "develop", from its merge-base with HEAD); unset means HEAD. */
+  diffBase?: string
   firstLine?: number
   lineCount?: number
 }
@@ -166,6 +168,8 @@ export interface Session {
   title: string
   projectId: string
   status: SessionStatus
+  /** The git ref file blocks are diffed against by default (`tdm session new --base`); unset means HEAD. */
+  diffBase?: string
 }
 
 export interface Process {

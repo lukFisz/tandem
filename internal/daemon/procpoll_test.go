@@ -24,7 +24,7 @@ func TestWaitEventsFiltersProcessExits(t *testing.T) {
 
 func TestPollProcessesMarksGone(t *testing.T) {
 	m := newManager(t, t.TempDir())
-	s, err := m.Create(testProject, "Idea")
+	s, err := m.Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}

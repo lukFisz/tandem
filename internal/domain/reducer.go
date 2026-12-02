@@ -42,7 +42,7 @@ func (s *State) apply(e Event) error {
 		if err != nil {
 			return err
 		}
-		s.Session = Session{ID: p.ID, Title: p.Title, ProjectID: p.ProjectID, Status: SessionActive}
+		s.Session = Session{ID: p.ID, Title: p.Title, ProjectID: p.ProjectID, Status: SessionActive, DiffBase: p.DiffBase}
 	case EvSessionClosed:
 		s.Session.Status = SessionClosed
 	case EvStageCreated:

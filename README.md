@@ -38,7 +38,8 @@ become a short decision document.
   end in a conclusion you accept.
 - **[Line comments, batched.](#keyboard-shortcuts)** Select lines or any text, write comments, then send them all at once with
   **Send to AI · N**. Drafts survive page reloads and, as long as the port stays the same, background server restarts.
-- **Real file snapshots with diffs.** File blocks keep real line numbers, show a diff against git `HEAD`, and
+- **Real file snapshots with diffs.** File blocks keep real line numbers, show a diff against git `HEAD` (or, to
+  review a branch, against another branch such as `develop` with `tdm session new --base develop`), and
   open the file at that line in your editor (Cursor, VS Code, Zed, Sublime Text, IntelliJ IDEA, GoLand, WebStorm).
 - **Compare options.** The agent can post variants with pros and cons. You pick one, or reject all with a reason.
 - **Quick questions.** The agent can ask a question with 2–4 answer buttons, and you can also write your own answer.
@@ -225,7 +226,7 @@ Global flags: `--json` (JSON output), `--session <id>` (default: `$TANDEM_SESSIO
 
 | Command | Flags | Notes |
 |---|---|---|
-| `tdm session new <title>` | `--no-open` | Makes it active and opens the browser. Prints `s_xxx <url>`. |
+| `tdm session new <title>` | `--no-open`, `--base <ref>` | Makes it active and opens the browser. Prints `s_xxx <url>`. `--base` sets the git ref file blocks are diffed against (default `HEAD`); a branch such as `develop` is diffed from its merge-base with `HEAD`, like a pull request. |
 | `tdm session list` | | `*` marks the active session |
 | `tdm session use <session-id>` | | Set the project's active session |
 | `tdm session show` | | Stages, threads, open questions and what is awaiting the agent |
@@ -237,9 +238,9 @@ Global flags: `--json` (JSON output), `--session <id>` (default: `$TANDEM_SESSIO
 | `tdm thread add <title>` | `--stage` | Default: latest open stage. Prints `t_N`. |
 | `tdm block add note` | `--text` or stdin | |
 | `tdm block add code` | `--lang`, `--text` or stdin | |
-| `tdm block add file` | `--path`, `--lines N\|N-M` | Text files inside the project, up to 1 MiB |
+| `tdm block add file` | `--path`, `--lines N\|N-M`, `--base <ref>` | Text files inside the project, up to 1 MiB. `--base` overrides the session's diff base. |
 | `tdm block add markdown` | `--path` or stdin, `--lines` | |
-| `tdm block add variants` | `--input -` | JSON on stdin, 2+ options. Prints `b_N o_N …`. Option ids are numbered across the whole session. |
+| `tdm block add variants` | `--input -`, `--base <ref>` | JSON on stdin, 2+ options. Prints `b_N o_N …`. Option ids are numbered across the whole session. |
 | all `block add` | `--thread`, `--supersedes b_M` | Default: latest open thread |
 | `tdm annotate <block-id> <text>` | `--lines N\|N-M` | |
 | `tdm say [text]` | `--thread`, `--stage` | |

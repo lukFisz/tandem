@@ -48,7 +48,7 @@ func (m *Manager) Close() error {
 	return nil
 }
 
-func (m *Manager) Create(p store.Project, title string) (*Session, error) {
+func (m *Manager) Create(p store.Project, title, diffBase string) (*Session, error) {
 	if strings.TrimSpace(title) == "" {
 		return nil, &domain.Error{Code: domain.CodeInvalidInput, Message: "session title is required"}
 	}
@@ -64,7 +64,7 @@ func (m *Manager) Create(p store.Project, title string) (*Session, error) {
 	}
 	s.mu.Lock()
 	err = s.appendLocked(domain.NewEvent(domain.ActorAI, domain.EvSessionCreated,
-		domain.SessionCreated{ID: sid, Title: title, ProjectID: p.ID}))
+		domain.SessionCreated{ID: sid, Title: title, ProjectID: p.ID, DiffBase: diffBase}))
 	s.mu.Unlock()
 	if err != nil {
 		return nil, err

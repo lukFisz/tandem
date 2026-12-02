@@ -37,7 +37,7 @@ func agentSeenAt(t *testing.T, s *Session) int64 {
 
 func TestSnapshotOmitsAgentSeenAtUntilTheAgentShowsUp(t *testing.T) {
 	m := newManager(t, t.TempDir())
-	s, err := m.Create(testProject, "Idea")
+	s, err := m.Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestCreateSessionFromCLIMarksAgentSeen(t *testing.T) {
 
 func TestTouchAgentPushesAtMostOncePerMinute(t *testing.T) {
 	m := newManager(t, t.TempDir())
-	s, err := m.Create(testProject, "Idea")
+	s, err := m.Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestTouchAgentPushesAtMostOncePerMinute(t *testing.T) {
 // connected" when waiting turns false.
 func TestWaitStartAndEndCountAsAgentContact(t *testing.T) {
 	m := newManager(t, t.TempDir())
-	s, err := m.Create(testProject, "Idea")
+	s, err := m.Create(testProject, "Idea", "")
 	if err != nil {
 		t.Fatal(err)
 	}

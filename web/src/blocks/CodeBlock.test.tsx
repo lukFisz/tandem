@@ -220,6 +220,17 @@ describe('CodeBlock changes vs HEAD', () => {
     fireEvent(dialog, new Event('cancel', { cancelable: true }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
+
+  it('names the block\'s diff base instead of HEAD', async () => {
+    const user = userEvent.setup()
+    renderStateful(<CodeBlock block={{ ...block(), diffBase: 'develop' }} />, { loadBlob })
+    expect(await screen.findByLabelText('Changed since develop: 1 added, 1 modified, 1 deleted')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Show the diff vs develop' }))
+    const d = within(screen.getByRole('dialog', { name: 'Changes in src/Repo.kt' }))
+    expect(d.getByText('working tree vs develop')).toBeInTheDocument()
+    await user.click(d.getByRole('button', { name: 'Split' }))
+    expect(d.getByLabelText('develop')).toBeInTheDocument()
+  })
 })
 
 describe('NoteBlock', () => {
