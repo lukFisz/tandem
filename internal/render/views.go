@@ -167,7 +167,9 @@ func pickStage(s *domain.State, id string) (*domain.Stage, error) {
 		Hint: "add one with `tdm stage add \"<title>\"`"}
 }
 
-// Export is the decision document: the session title and every accepted stage summary.
+// Export is the decision document: the session title and every accepted stage summary, with the
+// ids a summary mentions replaced by the items' titles (resolveIDs), since the document has no
+// threads or blocks to point at.
 func Export(s *domain.State, stageID string) (string, error) {
 	if stageID != "" && s.Stage(stageID) == nil {
 		return "", &domain.Error{Code: domain.CodeStageNotFound, Message: "no stage " + stageID,
@@ -175,12 +177,13 @@ func Export(s *domain.State, stageID string) (string, error) {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "# %s\n", s.Session.Title)
+	titles := idTitles(s)
 	for i, st := range s.Stages {
 		if stageID != "" && st.ID != stageID {
 			continue
 		}
 		if st.Status == domain.StageAccepted {
-			fmt.Fprintf(&b, "\n## %d. %s\n%s\n", i+1, st.Title, nestHeadings(strings.TrimRight(st.Summary, "\n"), 3))
+			fmt.Fprintf(&b, "\n## %d. %s\n%s\n", i+1, st.Title, nestHeadings(resolveIDs(strings.TrimRight(st.Summary, "\n"), titles), 3))
 		} else {
 			fmt.Fprintf(&b, "\n_Stage %d %q — not yet accepted._\n", i+1, st.Title)
 		}

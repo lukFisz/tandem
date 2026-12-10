@@ -45,7 +45,7 @@ become a short decision document.
 - **Quick questions.** The agent can ask a question with 2–4 answer buttons, and you can also write your own answer.
 - **Live progress.** Background commands appear as live cards, and the review page updates as the agent replies.
 - **[A decision document at the end.](#cli-reference)** `tdm export` (or **Export** on the review page) gives you the session title
-  plus the accepted stage summaries, with no code or chat.
+  plus the accepted stage summaries, with no code or chat. Ids a summary mentions (`t_1`, `b_3`, …) become the items' titles.
 - **[Local and self-contained.](#security-model)** A single Go binary is both the CLI and a background server (the daemon) bound to `127.0.0.1`, with the review page embedded.
 
 ## Quickstart
