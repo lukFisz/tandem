@@ -50,12 +50,12 @@ become a short decision document.
 
 ## Quickstart
 
-You need Go and git, on macOS or Linux. See [Installation](#installation) for details.
+You need macOS or Linux. See [Installation](#installation) for other ways to install.
 
-1. Build and install `tdm`. This may ask for `sudo` to write `/usr/local/bin`; set `PREFIX` to avoid it:
+1. Install `tdm` with Homebrew:
 
    ```bash
-   git clone https://github.com/lukFisz/tandem && cd tandem && ./install.sh
+   brew install --cask lukFisz/tap/tandem
    ```
 
 2. Install the Claude Code skill (writes `~/.claude/skills/tandem/SKILL.md`):
@@ -164,7 +164,14 @@ Click or shift-click line numbers to select a range. Shortcuts are ignored while
 - git is optional. Tandem uses it to identify the project and to diff files, and falls back to the current directory without it.
 - A web browser. Tandem opens it with `open` on macOS and `xdg-open` on Linux.
 
-**With the install script** (recommended). From a clone, this builds `tdm` and installs it to
+**With Homebrew** (recommended). Installs a prebuilt binary, no Go needed:
+
+```bash
+brew install --cask lukFisz/tap/tandem
+brew upgrade --cask tandem       # later, to update
+```
+
+**With the install script.** From a clone, this builds `tdm` and installs it to
 `/usr/local/bin`, using `sudo` only if that directory isn't writable. Set `PREFIX` to install somewhere else:
 
 ```bash
