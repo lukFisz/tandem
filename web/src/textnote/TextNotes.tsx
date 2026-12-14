@@ -5,6 +5,8 @@ import { useSessionCtx, type SessionCtx } from '../session/context'
 import { TEXT_NOTE_EVENT, anchorRoots, capture, findQuote, hits, lastRect, type Captured } from './dom'
 import { paint } from './highlight'
 import { useQuotedNotes } from './NoteBadge'
+import { KeyHint } from '../thread/KeyHint'
+import { onEnterKey } from '../thread/platform'
 import { MAX_QUOTE, noteWhere, toDraft, type Anchor, type TextNote } from './notes'
 
 const HIDE_MS = 220
@@ -129,10 +131,8 @@ function NoteEditor({ editor, onSave, onCancel }: { editor: Editor; onSave(text:
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault()
-              save()
-            } else if (e.key === 'Escape') {
+            if (onEnterKey(e, save)) return
+            if (e.key === 'Escape') {
               e.preventDefault()
               e.stopPropagation()
               onCancel()
@@ -144,8 +144,9 @@ function NoteEditor({ editor, onSave, onCancel }: { editor: Editor; onSave(text:
         <button type="button" className="btn link" onClick={onCancel}>
           Cancel
         </button>
+        <KeyHint action="save" />
         <button type="button" className="btn primary small" disabled={!text.trim()} onClick={save}>
-          Save to draft <kbd>⌘↵</kbd>
+          Save to draft
         </button>
       </div>
     </div>

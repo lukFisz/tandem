@@ -95,6 +95,15 @@ describe('VariantsBlock', () => {
     expect(ctx.run).toHaveBeenCalledWith({ type: 'variant.choose', data: { blockId: 'b_3', optionId: 'o_1' } })
   })
 
+  it('sends the choice on Enter in the comment textarea', async () => {
+    const user = userEvent.setup()
+    const { ctx, container } = renderStateful(<VariantsBlock block={b3()} />)
+    const empty = container.querySelector<HTMLElement>('[data-option="o_1"]')!
+    await user.click(within(empty).getByRole('button', { name: 'Choose' }))
+    await user.type(screen.getByRole('textbox', { name: 'Comment for your choice (optional)' }), '{Enter}')
+    expect(ctx.run).toHaveBeenCalledWith({ type: 'variant.choose', data: { blockId: 'b_3', optionId: 'o_1' } })
+  })
+
   it('sends the choice on cmd+enter in the comment textarea', async () => {
     const user = userEvent.setup()
     const { ctx, container } = renderStateful(<VariantsBlock block={b3()} />)

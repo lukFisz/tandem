@@ -48,7 +48,7 @@ describe('CodeBlock', () => {
     await user.click(screen.getByRole('button', { name: 'Edit draft comment' }))
     const box = screen.getByRole('textbox', { name: 'Comment' })
     await user.clear(box)
-    await user.type(box, 'Split it{Meta>}{Enter}{/Meta}')
+    await user.type(box, 'Split it{Enter}')
     expect(screen.getByText('Split it')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Remove draft comment' }))

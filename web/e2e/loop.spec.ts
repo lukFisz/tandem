@@ -453,3 +453,42 @@ test('notes on selected text in a code block and a chat message', async ({ page 
   await expect(page.getByRole('dialog', { name: 'Note' })).toContainText('Why nullable?')
   await expect(page.getByRole('button', { name: 'Edit draft note' })).toHaveCount(0)
 })
+
+test('Enter sends, Alt+Enter and Shift+Enter add a new line', async ({ page }) => {
+  const url = run(['session', 'new', 'Enter to send']).trim().split(' ')[1]
+  run(['stage', 'add', 'Input'])
+  run(['thread', 'add', 'Keys'])
+  run(['block', 'add', 'note', '--text', 'Reply below.'])
+
+  await page.goto(url)
+  const box = page.getByRole('textbox', { name: 'Reply' })
+  await expect(page.locator('.composer-hint')).toContainText('new line')
+  await box.click()
+  await box.pressSequentially('one')
+  await page.keyboard.press('Alt+Enter')
+  await box.pressSequentially('two')
+  await page.keyboard.press('Shift+Enter')
+  await box.pressSequentially('three')
+  await expect(box).toHaveValue('one\ntwo\nthree')
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT })
+  await page.keyboard.press('Enter')
+  await expect(box).toHaveValue('')
+  await expect(page.locator('.tl-item, .msg').filter({ hasText: 'three' }).first()).toBeVisible()
+})
+
+test('typing in the composer does not scroll the page', async ({ page }) => {
+  const url = run(['session', 'new', 'Typing keeps scroll']).trim().split(' ')[1]
+  run(['stage', 'add', 'Long'])
+  run(['thread', 'add', 'Long thread'])
+  for (let i = 0; i < 12; i++) run(['block', 'add', 'note', '--text', `Paragraph ${i} `.repeat(80)])
+
+  await page.goto(url)
+  await expect(page.getByText('Paragraph 11', { exact: false }).first()).toBeAttached()
+  const main = page.locator('main.main')
+  await main.evaluate((el) => (el.scrollTop = 600))
+  await page.getByRole('textbox', { name: 'Reply' }).focus()
+  await page.keyboard.type('hello')
+  await page.keyboard.press('Alt+Enter')
+  await page.keyboard.type('world')
+  expect(await main.evaluate((el) => el.scrollTop)).toBe(600)
+})

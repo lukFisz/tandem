@@ -27,9 +27,34 @@ describe('Composer', () => {
   })
   afterEach(() => vi.restoreAllMocks())
 
-  it('shows the macOS mod-key hint when there is no draft', () => {
-    renderStateful(<Composer thread={thread} />)
-    expect(screen.getByText('⌘↵ to send')).toBeInTheDocument()
+  it('shows the send and new-line hint when there is no draft', () => {
+    const { container } = renderStateful(<Composer thread={thread} />)
+    expect(container.querySelector('.composer-hint')).toHaveTextContent('↵ to send·⌥↵/⇧↵ new line')
+  })
+
+  it('sends on Enter', async () => {
+    const user = userEvent.setup()
+    const { ctx } = renderStateful(<Composer thread={thread} />)
+    await user.type(screen.getByRole('textbox', { name: 'Reply' }), 'hello{Enter}')
+    expect(ctx.sendReview).toHaveBeenCalledWith({ threadId: 't_1', message: 'hello' })
+  })
+
+  it('inserts a new line on Alt+Enter instead of sending', async () => {
+    const user = userEvent.setup()
+    const { ctx } = renderStateful(<Composer thread={thread} />)
+    const box = screen.getByRole('textbox', { name: 'Reply' })
+    await user.type(box, 'a{Alt>}{Enter}{/Alt}b')
+    expect(box).toHaveValue('a\nb')
+    expect(ctx.sendReview).not.toHaveBeenCalled()
+  })
+
+  it('inserts a new line on Shift+Enter too', async () => {
+    const user = userEvent.setup()
+    const { ctx } = renderStateful(<Composer thread={thread} />)
+    const box = screen.getByRole('textbox', { name: 'Reply' })
+    await user.type(box, 'a{Shift>}{Enter}{/Shift}b')
+    expect(box).toHaveValue('a\nb')
+    expect(ctx.sendReview).not.toHaveBeenCalled()
   })
 
   it('writes into a soft card with a round send button', () => {
@@ -39,9 +64,9 @@ describe('Composer', () => {
     const send = screen.getByRole('button', { name: 'Send' })
     expect(card).toContainElement(send)
     expect(send).toHaveClass('composer-send')
-    expect(send).toHaveAttribute('title', 'Send (⌘↵)')
+    expect(send).toHaveAttribute('title', 'Send (↵)')
     expect(send.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
-    expect(screen.getByText('⌘↵ to send')).toHaveClass('composer-hint')
+    expect(container.querySelector('.composer-hint')).toHaveTextContent('↵ to send')
   })
 
   // M7: ⌘↵/Ctrl↵ with an empty composer and a non-empty draft must send the draft alone.

@@ -130,7 +130,7 @@ describe('TextNotes', () => {
     const msg = container.querySelector('[data-tn-msg="7"] [data-tn-text]')!
     selectText(msg, 'Here is')
     await openPill()
-    await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Where?{Control>}{Enter}{/Control}')
+    await user.type(screen.getByRole('textbox', { name: 'Note' }), 'Where?{Enter}')
 
     const badge = container.querySelector<HTMLElement>('[data-tn-msg="7"] .tn-badge')!
     expect(badge).toHaveClass('is-draft')
@@ -147,7 +147,7 @@ describe('TextNotes', () => {
     const box = screen.getByRole('textbox', { name: 'Note' })
     expect(box).toHaveValue('Where?')
     await user.clear(box)
-    await user.type(box, 'Which part?{Control>}{Enter}{/Control}')
+    await user.type(box, 'Which{Alt>}{Enter}{/Alt}part?{Enter}')
     fireEvent.click(badge)
     expect(await screen.findByRole('dialog', { name: 'Notes' })).toHaveTextContent('Which part?')
 

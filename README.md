@@ -150,7 +150,8 @@ Store the token in an HttpOnly cookie.
 | <kbd>c</kbd> | Comment on the selected text or lines. With nothing selected on an open thread, add a note and resolve it. |
 | <kbd>a</kbd> | Accept the proposed conclusion |
 | <kbd>Esc</kbd> | Clear the selection |
-| <kbd>⌘</kbd><kbd>↵</kbd> / <kbd>Ctrl</kbd><kbd>↵</kbd> | Send (composer, comments, variant choice, text notes) |
+| <kbd>↵</kbd> | Send (composer, comments, variant choice, text notes) |
+| <kbd>⌥</kbd><kbd>↵</kbd> / <kbd>Alt</kbd><kbd>↵</kbd> | New line in those fields (<kbd>⇧</kbd><kbd>↵</kbd> works too) |
 
 Click or shift-click line numbers to select a range. Shortcuts are ignored while you are typing.
 

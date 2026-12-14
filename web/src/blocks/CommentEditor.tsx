@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { KeyHint } from '../thread/KeyHint'
+import { onEnterKey } from '../thread/platform'
 
 interface Props {
   label?: string
@@ -63,10 +65,8 @@ export function CommentEditor({
             if (autoGrow) resizeToFit(e.target)
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault()
-              submit()
-            } else if (e.key === 'Escape') {
+            if (onEnterKey(e, submit)) return
+            if (e.key === 'Escape') {
               e.preventDefault()
               onCancel()
             }
@@ -80,6 +80,7 @@ export function CommentEditor({
         <button type="button" className="btn small" onClick={onCancel}>
           Cancel
         </button>
+        <KeyHint />
       </div>
     </div>
   )

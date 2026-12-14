@@ -3,7 +3,8 @@ import type { Stage, Thread } from '../api/types'
 import { countDraft } from '../draft/draft'
 import { loadThreadText, saveThreadText, useThreadText } from '../draft/threadText'
 import { useSessionCtx } from '../session/context'
-import { modKeyLabel } from './platform'
+import { KeyHint } from './KeyHint'
+import { onEnterKey, sendKeyLabel } from './platform'
 
 export function Composer({ thread, onSent }: { thread: Thread; onSent?: () => void }) {
   const { sendReview, readOnly, draft } = useSessionCtx()
@@ -93,7 +94,7 @@ function ComposerBox({
       setSending(false)
     }
   }
-  // Send and ⌘↵/Ctrl↵ do the same thing. The typed message goes with the whole draft; with no text
+  // Send and ↵ do the same thing (⌥↵/Alt↵ or ⇧↵ is a new line). The typed message goes with the whole draft; with no text
   // (or only whitespace) but draft comments pending, the draft goes alone (M7, and demo2 follow-up 3
   // for the button).
   const canSend = !sending && (text.trim() !== '' || pending > 0)
@@ -111,22 +112,18 @@ function ComposerBox({
           rows={1}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault()
-              submit()
-            }
-          }}
+          onKeyDown={(e) => onEnterKey(e, submit)}
         />
         <div className="composer-foot">
-          <span className="composer-hint">
-            {pending ? `${modKeyLabel()} sends with ${pending} draft comment${pending > 1 ? 's' : ''}` : `${modKeyLabel()} to send`}
-          </span>
+          <KeyHint
+            className="key-hint composer-hint"
+            action={pending ? `sends with ${pending} draft comment${pending > 1 ? 's' : ''}` : 'to send'}
+          />
           <button
             type="button"
             className="composer-send"
             aria-label={sendLabel}
-            title={`${sendLabel} (${modKeyLabel()})`}
+            title={`${sendLabel} (${sendKeyLabel()})`}
             disabled={!canSend}
             onClick={submit}
           >

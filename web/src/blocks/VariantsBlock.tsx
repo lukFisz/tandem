@@ -6,6 +6,8 @@ import { useSessionCtx } from '../session/context'
 import { CommentEditor } from './CommentEditor'
 import { blockInteractive } from './LineNotes'
 import { NestedBlock } from './NestedBlock'
+import { KeyHint } from '../thread/KeyHint'
+import { onEnterKey } from '../thread/platform'
 
 export function VariantsBlock({ block, onResolved }: { block: Block; onResolved?: () => void }) {
   const ctx = useSessionCtx()
@@ -110,10 +112,8 @@ export function VariantsBlock({ block, onResolved }: { block: Block; onResolved?
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                  e.preventDefault()
-                  void send()
-                } else if (e.key === 'Escape') {
+                if (onEnterKey(e, () => void send())) return
+                if (e.key === 'Escape') {
                   e.preventDefault()
                   // Like the Cancel button: the selection stays while the choice is being sent.
                   if (!pending) cancel()
@@ -131,6 +131,7 @@ export function VariantsBlock({ block, onResolved }: { block: Block; onResolved?
             <button type="button" className="btn small" disabled={pending} onClick={cancel}>
               Cancel
             </button>
+            <KeyHint />
           </div>
         </div>
       )}

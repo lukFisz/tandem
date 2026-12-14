@@ -32,7 +32,7 @@ kbd {
 .prose > :first-child { margin-top: 0; }
 .prose > :last-child { margin-bottom: 0; }
 .prose pre { overflow-x: auto; }
-.actions { display: flex; gap: 6px; margin-top: 10px; font-family: var(--font-ui); }
+.actions { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-family: var(--font-ui); }
 .btn {
   font: 0.78125rem var(--font-ui);
   padding: 4px 12px;
@@ -348,7 +348,7 @@ button.md-gutter:hover { color: var(--accent); }
   margin-top: 8px;
   font-family: var(--font-ui);
 }
-.variant-confirm .actions { display: flex; gap: 8px; margin-top: 0; }
+.variant-confirm .actions { display: flex; align-items: center; gap: 8px; margin-top: 0; }
 .code-panel.is-nested .code-lines { padding: 6px 0; }
 
 /* ---- Stage ---- */
@@ -582,7 +582,11 @@ button.md-gutter:hover { color: var(--accent); }
 /* Auto-grows with its content (Composer.tsx) up to 40vh, then scrolls. */
 .composer-card.input-card textarea { display: block; font-size: 0.9375rem; line-height: 1.55; min-height: 2.4em; max-height: 40vh; }
 .composer-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
-.composer-hint { font: 0.71875rem var(--font-ui); color: var(--faint); }
+.key-hint { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font: 0.71875rem var(--font-ui); color: var(--faint); white-space: nowrap; }
+.key-hint kbd { color: inherit; margin-left: 0; }
+.key-hint-sep { margin: 0 4px; }
+.composer-hint { margin-left: 0; color: var(--faint); }
+.tn-actions .key-hint { margin-left: 0; }
 .composer-send {
   flex: none;
   width: 28px;
@@ -780,6 +784,9 @@ button.md-gutter:hover { color: var(--accent); }
   /* Keep scrollIntoView targets clear of the sticky composer (set by Composer.tsx). */
   scroll-padding-bottom: var(--composer-height, 0px);
 }
+/* Not while typing in the composer: it is sticky, so its caret always sits inside that padding and
+   the browser's scroll-caret-into-view would push the page down on every keystroke. */
+.main:has(.composer :focus) { scroll-padding-bottom: 0; }
 .new-below {
   position: sticky;
   left: 50%;
